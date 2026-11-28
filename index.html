@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Work Hours Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFCD11">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6f8;--card:#fff;--text:#1b1f27;--mute:#6b7280;--pri:#FFCD11;--ot:#d97706;--bd:#e5e7eb;--danger:#dc2626;--hol:#7c3aed;--ann:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--card:#1c2027;--text:#eceff4;--mute:#9aa3b2;--pri:#FFCD11;--ot:#fbbf24;--bd:#2c323c;--danger:#f87171;--hol:#c4b5fd;--ann:#93c5fd}}
+:root[data-theme="dark"]{--bg:#111;--card:#1c2027;--text:#eceff4;--mute:#9aa3b2;--pri:#FFCD11;--ot:#fbbf24;--bd:#2c323c;--danger:#f87171;--hol:#c4b5fd;--ann:#93c5fd}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23FFCD11' stroke-opacity='0.08' stroke-width='6'%3E%3Crect x='20' y='70' width='110' height='72' rx='6'/%3E%3Cpath d='M130 100h44l22 22v20h-66z'/%3E%3Cpath d='M40 70V44h44v26'/%3E%3Ccircle cx='52' cy='170' r='18'/%3E%3Ccircle cx='126' cy='170' r='18'/%3E%3Ccircle cx='200' cy='196' r='11'/%3E%3C/g%3E%3C/svg%3E") repeat;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+body::before{content:"";display:block;height:8px;margin:-16px -16px 14px;background:repeating-linear-gradient(45deg,#FFCD11 0 14px,#111 14px 28px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 14px}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.stat{text-align:center}
+.stat small{color:var(--mute);display:block;font-size:12px}
+.stat b{font-size:22px;color:var(--pri)}
+.stat b.ot{color:var(--ot)}.stat b.hol{color:var(--hol)}.stat b.ann{color:var(--ann)}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
+textarea{resize:vertical;min-height:44px}
+button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--pri);color:#111;font-size:16px;font-weight:600}
+button.sec{background:#2b2f36;color:#FFCD11}
+button.lbtn{width:auto;margin:0;padding:8px 12px;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.row:last-child{border:0}
+.ot{color:var(--ot)}
+.mute{color:var(--mute);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-inline-start:6px}
+.tag.hol{color:var(--hol)}.tag.ann{color:var(--ann)}
+.x{background:none;border:0;color:var(--danger);width:auto;margin:0;padding:4px 8px;font-size:18px}
+.hide{display:none}
+#banner{background:var(--ot);color:#111;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+#banner button{background:#111;color:#fff;margin-top:8px}
+#msg{font-size:13px;margin-top:8px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="top"><h1 data-k="title"></h1><button id="lang" class="sec lbtn"></button></div>
+<div id="banner" class="hide"></div>
+
+<div class="card grid">
+  <div class="stat"><small data-k="todayTotal"></small><b id="td">0:00</b></div>
+  <div class="stat"><small data-k="todayOT"></small><b class="ot" id="to">0:00</b></div>
+  <div class="stat"><small data-k="monthTotal"></small><b id="md">0:00</b></div>
+  <div class="stat"><small data-k="monthOT"></small><b class="ot" id="mo">0:00</b></div>
+  <div class="stat"><small data-k="monthHol"></small><b class="hol" id="mh">0</b></div>
+  <div class="stat"><small data-k="annualLeft"></small><b class="ann" id="bal">0</b></div>
+</div>
+
+<div class="card">
+  <h2 id="sumTitle" data-k="summaryTitle"></h2>
+  <div class="grid">
+    <div class="stat"><small data-k="sumTot"></small><b id="sTot">0:00</b></div>
+    <div class="stat"><small data-k="sumOff"></small><b class="ot" id="sOff">0:00</b></div>
+    <div class="stat"><small data-k="sumWork"></small><b class="ot" id="sWork">0:00</b></div>
+    <div class="stat"><small data-k="sumDays"></small><b id="sDays">0</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 data-k="addDay"></h2>
+  <div class="grid">
+    <div class="full"><label data-k="dayType"></label>
+      <select id="type"><option value="work" data-k="typeWork"></option><option value="holiday" data-k="typeHol"></option><option value="annual" data-k="typeAnn"></option></select></div>
+    <div><label data-k="date"></label><input type="date" id="date"></div>
+    <div id="toWrap" class="hide"><label data-k="untilDate"></label><input type="date" id="dateTo"></div>
+    <div class="wk"><label data-k="stdHours"></label><input type="number" id="std" step="0.5" min="0" value="8"></div>
+    <div class="wk"><label data-k="timeIn"></label><input type="time" id="in" value="08:00"></div>
+    <div class="wk"><label data-k="timeOut"></label><input type="time" id="out" value="17:00"></div>
+    <div class="full"><label data-k="notes"></label><textarea id="note" rows="2" data-kp="optional"></textarea></div>
+  </div>
+  <button id="add" data-k="add"></button>
+</div>
+
+<div class="card">
+  <h2 data-k="empCard"></h2>
+  <div class="grid">
+    <div class="full"><label data-k="name"></label><input id="empName" dir="auto" placeholder="Khaled Amir Khalil Aly"></div>
+    <div><label data-k="empId"></label><input id="empId" dir="auto"></div>
+    <div><label data-k="service"></label><input id="empSvc" dir="auto" placeholder="Suez"></div>
+    <div><label data-k="dept"></label><input id="empDept" dir="auto" placeholder="Location"></div>
+    <div class="full"><label data-k="annualDays"></label><input type="number" id="annual" min="0" step="0.5" value="21"></div>
+  </div>
+  <div class="mute" style="margin-top:8px" data-k="weekend"></div>
+</div>
+
+<div class="card">
+  <h2 data-k="exportCard"></h2>
+  <div class="grid">
+    <div><label data-k="month"></label><select id="expM"></select></div>
+    <div><label data-k="year"></label><input type="number" id="expY" min="2000" max="2100"></div>
+  </div>
+  <button class="sec" id="exp" data-k="downloadExcel"></button>
+  <button id="notif" data-k="reminderBtn"></button>
+  <div id="msg"></div>
+</div>
+
+<div class="card"><h2 data-k="exportLog"></h2><div id="sendlog"></div></div>
+
+<div class="card">
+  <h2 data-k="backupCard"></h2>
+  <button class="sec" id="bkExp" data-k="backupExport"></button>
+  <label style="margin-top:10px" data-k="backupRestore"></label>
+  <input type="file" id="bkImp" accept="application/json,.json">
+</div>
+
+<div class="card"><h2 data-k="records"></h2><div id="list"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" onerror="this.remove()"></script>
+<script>
+const $=id=>document.getElementById(id);
+let LANG=localStorage.getItem("wh_lang")||"en";
+const T={
+  title:{en:"⚙️ Work Hours Tracker",ar:"⚙️ رصد ساعات العمل"},
+  todayTotal:{en:"Today total",ar:"إجمالي اليوم"},
+  todayOT:{en:"Today overtime",ar:"إضافي اليوم"},
+  monthTotal:{en:"Month total",ar:"إجمالي الشهر"},
+  monthOT:{en:"Month overtime",ar:"إضافي الشهر"},
+  monthHol:{en:"Official holidays (month)",ar:"إجازات رسمية (الشهر)"},
+  annualLeft:{en:"Annual leave left (days)",ar:"رصيد الإجازة المتبقي (يوم)"},
+  summaryTitle:{en:"Selected month summary",ar:"ملخص الشهر المحدد"},
+  sumTot:{en:"Total hours",ar:"إجمالي الساعات"},
+  sumOff:{en:"Overtime (off days & holidays)",ar:"إضافي (عطلة/إجازة رسمية)"},
+  sumWork:{en:"Overtime (work days)",ar:"إضافي (أيام عمل)"},
+  sumDays:{en:"Days recorded",ar:"أيام مسجلة"},
+  addDay:{en:"Add day",ar:"إضافة يوم"},
+  dayType:{en:"Day type",ar:"نوع اليوم"},
+  typeWork:{en:"Work day",ar:"يوم عمل"},
+  typeHol:{en:"Official holiday",ar:"إجازة رسمية"},
+  typeAnn:{en:"Annual leave",ar:"إجازة من الرصيد السنوي"},
+  date:{en:"Date",ar:"التاريخ"},
+  untilDate:{en:"Until (optional)",ar:"حتى تاريخ (اختياري)"},
+  stdHours:{en:"Official work hours",ar:"ساعات الدوام الرسمي"},
+  timeIn:{en:"Time in",ar:"وقت الحضور"},
+  timeOut:{en:"Time out",ar:"وقت الانصراف"},
+  notes:{en:"Notes",ar:"ملاحظات"},
+  optional:{en:"optional",ar:"اختياري"},
+  add:{en:"Add",ar:"إضافة"},
+  empCard:{en:"Employee details (shown in Excel)",ar:"بيانات الموظف (تظهر في ملف Excel)"},
+  name:{en:"Name",ar:"الاسم"},
+  empId:{en:"Employee ID",ar:"الرقم الوظيفي (EMP ID)"},
+  service:{en:"Service",ar:"الخدمة (Service)"},
+  dept:{en:"Department / Location",ar:"القسم / الموقع"},
+  annualDays:{en:"Annual leave balance (days)",ar:"الرصيد السنوي (أيام)"},
+  weekend:{en:"Weekend: Friday & Saturday",ar:"العطلة الأسبوعية: الجمعة والسبت"},
+  exportCard:{en:"Export Excel (Over Time sheet)",ar:"تصدير شيت Excel (Over Time)"},
+  month:{en:"Month",ar:"الشهر"},
+  year:{en:"Year",ar:"السنة"},
+  downloadExcel:{en:"Download Excel",ar:"تنزيل ملف Excel"},
+  reminderBtn:{en:"🔔 Enable monthly reminder",ar:"🔔 تفعيل تذكير أول كل شهر"},
+  exportLog:{en:"Export log",ar:"سجل التصدير"},
+  noLog:{en:"No exports yet",ar:"لم يتم التصدير بعد"},
+  backupCard:{en:"Backup",ar:"النسخ الاحتياطي"},
+  backupExport:{en:"💾 Export backup",ar:"💾 تصدير نسخة احتياطية"},
+  backupRestore:{en:"Restore from backup",ar:"استعادة من نسخة احتياطية"},
+  records:{en:"Records",ar:"السجلات"},
+  noRecords:{en:"No records yet",ar:"لا توجد سجلات بعد"},
+  langBtn:{en:"🌐 العربية",ar:"🌐 English"},
+  enterYear:{en:"Enter the year",ar:"اكتب السنة"},
+  noMonthRecords:{en:"No records in this month",ar:"لا توجد سجلات في هذا الشهر"},
+  building:{en:"Building file…",ar:"جارٍ إنشاء الملف…"},
+  saved:{en:"Saved ✓",ar:"تم حفظ الملف ✓"},
+  failed:{en:"Could not create file",ar:"تعذر إنشاء الملف"},
+  errTime:{en:"Invalid time range",ar:"المدة غير صحيحة"},
+  overtimeDay:{en:"Overtime today",ar:"إضافي اليوم"},
+  unitH:{en:"h",ar:"ساعة"},
+  bannerText:{en:m=>`Last month's sheet (${m}) is ready to download`,ar:m=>`تقرير شهر ${m} جاهز للتنزيل`},
+  bannerBtn:{en:"Download now",ar:"تنزيل الآن"},
+  reminderTitle:{en:"Work Hours Tracker",ar:"رصد ساعات العمل"},
+  reminderBody:{en:m=>`Sheet for ${m} is ready to download`,ar:m=>`تقرير ${m} جاهز للتنزيل`},
+  notifUnsupported:{en:"This browser does not support notifications",ar:"المتصفح لا يدعم الإشعارات"},
+  notifOn:{en:"Reminder enabled ✓",ar:"تم تفعيل التذكير ✓"},
+  notifDenied:{en:"Notifications were not allowed",ar:"لم يتم السماح بالإشعارات"},
+  confirmImport:{en:"Current records will be replaced by the backup. Continue?",ar:"سيتم استبدال السجلات الحالية بمحتوى النسخة الاحتياطية. متابعة؟"},
+  importOk:{en:"Restored ✓",ar:"تم الاستيراد ✓"},
+  importBad:{en:"Invalid backup file",ar:"ملف النسخة الاحتياطية غير صالح"}
+};
+const t=(k,...a)=>{const v=T[k];if(!v)return k;const x=v[LANG];return typeof x==="function"?x(...a):x};
+const TYPE_KEY={work:"typeWork",holiday:"typeHol",annual:"typeAnn"};
+const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const MONTHS_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS_EN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MN=i=>LANG==="ar"?MONTHS_AR[i]:MONTHS_EN[i];
+const XLSX_MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const FIELDS=["empName","empId","empSvc","empDept","annual","std"];
+let data=[],sendLog=[];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const sentKey=(y,m)=>y+"-"+pad(m+1);
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const fmt=m=>{m=Math.max(0,Math.round(m));return Math.floor(m/60)+":"+pad(m%60)};
+const toMin=tm=>{const[h,mi]=tm.split(":").map(Number);return h*60+mi};
+const dayName=s=>parse(s).toLocaleDateString(LANG==="ar"?"ar":"en-US",{weekday:"long"});
+const typeLabel=ty=>t(TYPE_KEY[ty]||"typeWork");
+const offDays=()=>[5,6];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function load(){try{
+  data=JSON.parse(localStorage.getItem("wh_data2")||"[]");
+  sendLog=JSON.parse(localStorage.getItem("wh_log")||"[]");
+  const f=JSON.parse(localStorage.getItem("wh_fields")||"{}");
+  FIELDS.forEach(k=>{if(f[k]!==undefined)$(k).value=f[k]});
+}catch(e){data=[];sendLog=[]}}
+function save(){try{
+  localStorage.setItem("wh_data2",JSON.stringify(data));
+  localStorage.setItem("wh_log",JSON.stringify(sendLog));
+  const f={};FIELDS.forEach(k=>f[k]=$(k).value);
+  localStorage.setItem("wh_fields",JSON.stringify(f));
+}catch(e){}}
+
+function info(date){
+  const es=data.filter(e=>e.date===date);
+  const mins=es.reduce((s,e)=>s+(e.mins||0),0);
+  const hol=es.some(e=>e.type==="holiday"),ann=es.some(e=>e.type==="annual");
+  const off=hol||offDays().includes(parse(date).getDay());
+  const std=(parseFloat($("std").value)||0)*60;
+  const ot=off?mins:Math.max(0,mins-std);
+  return{es,mins,hol,ann,off,ot};
+}
+function summary(y,m){
+  const mk=sentKey(y,m),dates=[...new Set(data.filter(e=>e.date.startsWith(mk)).map(e=>e.date))];
+  let tot=0,otOff=0,otWork=0,hol=0,ann=0;
+  dates.forEach(d=>{const i=info(d);tot+=i.mins;if(i.off)otOff+=i.ot;else otWork+=i.ot});
+  data.forEach(e=>{if(e.date.startsWith(mk)){if(e.type==="holiday")hol++;if(e.type==="annual")ann++}});
+  return{tot,otOff,otWork,hol,ann,days:dates.length};
+}
+
+function render(){
+  const today=ymd(new Date()),mon=today.slice(0,7),yr=today.slice(0,4);
+  const dates=[...new Set(data.map(e=>e.date))];
+  let td=0,to=0,md=0,mo=0,mh=0,used=0;
+  dates.forEach(d=>{const i=info(d);if(d===today){td=i.mins;to=i.ot}if(d.startsWith(mon)){md+=i.mins;mo+=i.ot}});
+  data.forEach(e=>{if(e.type==="holiday"&&e.date.startsWith(mon))mh++;if(e.type==="annual"&&e.date.startsWith(yr))used++});
+  $("td").textContent=fmt(td);$("to").textContent=fmt(to);$("md").textContent=fmt(md);$("mo").textContent=fmt(mo);
+  $("mh").textContent=mh;$("bal").textContent=(parseFloat($("annual").value)||0)-used;
+  const list=$("list");list.innerHTML="";
+  const sorted=[...data].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  if(!sorted.length){const d=document.createElement("div");d.className="mute";d.textContent=t("noRecords");list.appendChild(d)}
+  sorted.forEach(e=>{
+    const r=document.createElement("div");r.className="row";
+    const left=document.createElement("div");
+    const t1=document.createElement("div");t1.textContent=e.date+" · "+dayName(e.date);
+    if(e.type!=="work"){const g=document.createElement("span");g.className="tag "+(e.type==="holiday"?"hol":"ann");g.textContent=typeLabel(e.type);t1.appendChild(g)}
+    left.appendChild(t1);
+    if(e.type==="work"){const t2=document.createElement("div");t2.className="mute";t2.textContent=`${e.in} ← ${e.out}`;left.appendChild(t2)}
+    if(e.note){const n=document.createElement("div");n.className="mute";n.textContent="📝 "+e.note;left.appendChild(n)}
+    const right=document.createElement("div");right.style.textAlign="end";
+    if(e.type==="work"){const i=info(e.date);
+      right.innerHTML=`<div>${fmt(e.mins)} ${t("unitH")}</div>`+(i.ot?`<div class="ot mute">${t("overtimeDay")} ${fmt(i.ot)}</div>`:"")}
+    const x=document.createElement("button");x.className="x";x.textContent="✕";
+    x.onclick=()=>{data=data.filter(v=>v.id!==e.id);save();render();renderBanner()};
+    r.append(left,right,x);list.appendChild(r);
+  });
+  updateSummary();
+}
+
+function syncType(){const w=$("type").value==="work";
+  document.querySelectorAll(".wk").forEach(el=>el.classList.toggle("hide",!w));
+  $("toWrap").classList.toggle("hide",w)}
+function addRecord(){
+  const type=$("type").value,date=$("date").value,note=$("note").value.trim();
+  if(!date)return;
+  if(type==="work"){
+    if(!$("in").value||!$("out").value)return;
+    let a=toMin($("in").value),b=toMin($("out").value);if(b<=a)b+=1440;
+    data.push({id:Date.now(),date,type,in:$("in").value,out:$("out").value,mins:b-a,note});
+  }else{
+    let d=parse(date),end=$("dateTo").value?parse($("dateTo").value):d,i=0;
+    if(end<d)end=d;
+    for(;d<=end&&i<60;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),i++)
+      data.push({id:Date.now()+i,date:ymd(d),type,mins:0,note});
+  }
+  $("note").value="";$("dateTo").value="";save();render();renderBanner();
+}
+
+// ===== Excel =====
+const GRAY="FFD0D0D0",DARK="FFAEAEAE",GREEN="FFB5E5B0",RED="FFC00000",FONT="Aptos Narrow";
+const thin={style:"thin"},med={style:"medium"};
+const box=(c,b=thin)=>{c.border={top:b,left:b,bottom:b,right:b}};
+const fill=(c,argb)=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb}}};
+const st=(c,o)=>{c.font={name:FONT,size:o.size||16,bold:!!o.bold,color:o.color?{argb:o.color}:undefined};c.alignment={horizontal:o.h||"center",vertical:"middle",wrapText:!!o.wrap}};
+function loadLib(){
+  if(window.ExcelJS)return Promise.resolve();
+  const urls=["https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js","https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js","https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"];
+  return new Promise((res,rej)=>{
+    let i=0;
+    const next=()=>{
+      if(window.ExcelJS)return res();
+      if(i>=urls.length)return rej(new Error("Excel library failed to load (check internet)"));
+      const sc=document.createElement("script");sc.src=urls[i++];
+      sc.onload=()=>window.ExcelJS?res():next();sc.onerror=next;document.head.appendChild(sc);
+    };
+    next();
+  });
+}
+async function buildXlsx(y,m){
+  await loadLib();
+  const wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet("Over Time",{views:[{showGridLines:false}],
+    pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}}});
+  [12,20,22,19,20,36,26].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.getColumn(8).hidden=true;
+  ws.getRow(2).height=31.5;ws.getRow(3).height=26;ws.getRow(4).height=7;
+  [5,6,7].forEach(r=>ws.getRow(r).height=23.5);
+  const put=(a,v,o)=>{const c=ws.getCell(a);c.value=v;st(c,o);return c};
+  put("D2","EMP ID",{size:18,bold:true});put("F2","Service",{size:18,bold:true,h:"left"});put("G2","Department",{size:18,h:"left"});
+  const id=put("D3",$("empId").value.trim(),{size:20,bold:true,color:RED});fill(id,GRAY);box(id);
+  put("F3",$("empSvc").value.trim(),{size:18,bold:true,h:"left"});
+  put("G3",$("empDept").value.trim(),{size:18,h:"left"});
+  ws.mergeCells("D5:F5");
+  const nm=put("D5",$("empName").value.trim(),{size:18,bold:true});fill(nm,GRAY);
+  ["D5","E5","F5"].forEach(a=>box(ws.getCell(a)));
+  const yl=put("A5","Year",{size:16,bold:true});fill(yl,GRAY);box(yl);
+  const yc=put("B5",y,{size:18,bold:true,color:RED});box(yc);
+  const ml=put("A6","Month",{size:16,bold:true});fill(ml,GRAY);box(ml);
+  const mc=put("B6",MONTHS_EN[m],{size:18,bold:true,color:RED});box(mc);
+  ws.getRow(8).height=32.25;
+  ws.mergeCells("A8:B8");
+  [["A8","Date / Day"],["C8","Time In"],["D8","Time Out"],["E8","Over Time"],["F8","Notes"],["G8","Holidays"]]
+    .forEach(([a,tx])=>{const c=put(a,tx,{size:18,bold:true});fill(c,GRAY);box(c)});
+  box(ws.getCell("B8"));
+  const dim=new Date(y,m+1,0).getDate();
+  for(let d=1;d<=31;d++){
+    const r=8+d;ws.getRow(r).height=28.5;
+    const cells=["A","B","C","D","E","F","G"].map(l=>ws.getCell(l+r));
+    cells.forEach(c=>box(c));
+    ws.getCell("H"+r).value=0;
+    if(d>dim)continue;
+    const date=y+"-"+pad(m+1)+"-"+pad(d),dt=new Date(y,m,d),i=info(date);
+    const base={size:16,bold:i.off};
+    ws.getCell("A"+r).value=d;st(ws.getCell("A"+r),{...base,h:"center"});
+    ws.getCell("B"+r).value=DAYS_EN[dt.getDay()];st(ws.getCell("B"+r),{...base,h:"left"});
+    const works=i.es.filter(e=>e.type==="work").sort((a,b)=>a.in.localeCompare(b.in));
+    const cC=ws.getCell("C"+r),cD=ws.getCell("D"+r),cE=ws.getCell("E"+r),cF=ws.getCell("F"+r),cG=ws.getCell("G"+r);
+    st(cC,base);st(cD,base);st(cE,base);st(cF,{...base,size:14,h:"left",wrap:true});st(cG,{...base,size:14});
+    cC.numFmt=cD.numFmt="h:mm AM/PM";cE.numFmt="0.00_);[Red]\\(0.00\\)";
+    if(works.length){
+      cC.value=toMin(works[0].in)/1440;
+      cD.value=toMin(works[works.length-1].out)/1440;
+      cE.value=Math.round(i.ot/60*100)/100;
+    }
+    const notes=i.es.map(e=>e.note).filter(Boolean);
+    if(notes.length)cF.value=notes.join(" | ");
+    if(i.hol)cG.value="Official Holiday";else if(i.ann)cG.value="Annual Leave";
+    ws.getCell("H"+r).value=i.off?1:0;
+    if(i.off)cells.forEach(c=>fill(c,DARK));
+  }
+  ws.getRow(41).height=24.75;ws.getRow(42).height=24.75;ws.getRow(43).height=27;
+  ws.mergeCells("B41:D41");ws.mergeCells("B42:D42");ws.mergeCells("B43:C43");
+  put("B41","Overtime (Day Off & Holidays) Hours",{size:14,bold:true,h:"left"});
+  put("B42","Overtime (Work Days) Hours",{size:14,bold:true,h:"left"});
+  ["B41","C41","D41","E41"].forEach(a=>{fill(ws.getCell(a),GRAY);box(ws.getCell(a))});
+  ["B42","C42","D42","E42"].forEach(a=>box(ws.getCell(a)));
+  const e41=put("E41",{formula:"SUMIF(H9:H39,1,E9:E39)"},{size:16,bold:true});
+  const e42=put("E42",{formula:"SUMIF(H9:H39,0,E9:E39)"},{size:16,bold:true});
+  const e43=put("E43",{formula:"E41+E42"},{size:20,bold:true,color:RED});
+  [e41,e42,e43].forEach(c=>c.numFmt="0.00_);[Red]\\(0.00\\)");
+  put("B43","Total Calculated Hours",{size:18,bold:true,color:RED});
+  ["B43","C43","E43"].forEach(a=>{fill(ws.getCell(a),GREEN);box(ws.getCell(a),med)});
+  box(ws.getCell("D43"),med);fill(ws.getCell("D43"),GREEN);
+  ws.getRow(45).height=28.5;[46,47,48].forEach(r=>ws.getRow(r).height=21);
+  put("B45","Employee Signature",{size:18,bold:true});
+  put("D45","Manager Approval",{size:18,bold:true});
+  put("F45","HR Approval",{size:18,bold:true});
+  return wb.xlsx.writeBuffer();
+}
+function saveFile(buf,name){
+  const blob=new Blob([buf],{type:XLSX_MIME});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function logSend(y,m,via){
+  sendLog.push({key:sentKey(y,m),at:new Date().toISOString(),via});
+  save();renderBanner();updateSummary();renderLog();
+}
+async function exportExcel(y,m,msg){
+  if(!data.some(e=>e.date.startsWith(sentKey(y,m)))){msg.textContent=t("noMonthRecords");return}
+  try{
+    msg.textContent=t("building");
+    const buf=await buildXlsx(y,m);
+    const nm=($("empName").value.trim().replace(/\s+/g,"_")||"employee");
+    saveFile(buf,`over_time_sheet_${nm}_${MONTHS_EN[m]}_${y}.xlsx`);
+    logSend(y,m,"Excel");
+    msg.textContent=t("saved");
+  }catch(err){msg.textContent=t("failed")+": "+((err&&err.message)||err)}
+}
+
+// ===== UI helpers =====
+function renderLog(){
+  const box=$("sendlog");box.innerHTML="";
+  if(!sendLog.length){const d=document.createElement("div");d.className="mute";d.textContent=t("noLog");box.appendChild(d);return}
+  [...sendLog].reverse().forEach(e=>{
+    const[y,m]=e.key.split("-").map(Number);
+    const r=document.createElement("div");r.className="row";
+    const l=document.createElement("div");l.textContent="✓ "+MN(m-1)+" "+y;
+    const tt=document.createElement("div");tt.className="mute";
+    tt.textContent=new Date(e.at).toLocaleString(LANG==="ar"?"ar":"en-US")+" · "+e.via;
+    l.appendChild(tt);r.appendChild(l);box.appendChild(r);
+  });
+}
+function updateSummary(){
+  const y=parseInt($("expY").value),m=parseInt($("expM").value);
+  if(!y||isNaN(m))return;
+  const S=summary(y,m);
+  $("sTot").textContent=fmt(S.tot);$("sOff").textContent=fmt(S.otOff);$("sWork").textContent=fmt(S.otWork);$("sDays").textContent=S.days;
+  $("sumTitle").textContent=t("summaryTitle")+" · "+MN(m)+" "+y;
+  [...$("expM").options].forEach(o=>{const i=+o.value;o.textContent=MN(i)+(sendLog.some(x=>x.key===sentKey(y,i))?" ✓":"")});
+}
+function renderBanner(){
+  const bn=$("banner"),n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1),y=p.getFullYear(),m=p.getMonth();
+  const key=sentKey(y,m);
+  const pending=data.some(e=>e.date.startsWith(key))&&!sendLog.some(x=>x.key===key);
+  if(!pending){bn.classList.add("hide");return}
+  bn.classList.remove("hide");bn.innerHTML="";
+  const txt=document.createElement("div");txt.textContent=t("bannerText",MN(m)+" "+y);
+  const b=document.createElement("button");b.textContent=t("bannerBtn");
+  b.onclick=()=>exportExcel(y,m,$("msg"));
+  bn.append(txt,b);
+}
+async function enableNotif(msg){
+  if(!("Notification" in window)){msg.textContent=t("notifUnsupported");return}
+  const p=await Notification.requestPermission();
+  msg.textContent=p==="granted"?t("notifOn"):t("notifDenied");
+}
+function checkReminder(){
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    const n=new Date();if(n.getDate()<2)return;
+    const p=new Date(n.getFullYear(),n.getMonth()-1,1),key=sentKey(p.getFullYear(),p.getMonth());
+    if(!data.some(e=>e.date.startsWith(key)))return;
+    if(sendLog.some(x=>x.key===key)||localStorage.getItem("wh_notified")===key)return;
+    localStorage.setItem("wh_notified",key);
+    const title=t("reminderTitle"),body=t("reminderBody",MN(p.getMonth())+" "+p.getFullYear());
+    if("serviceWorker" in navigator){
+      navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,icon:"icon-192.png",tag:"monthly"})).catch(()=>new Notification(title,{body}));
+    }else new Notification(title,{body});
+  }catch(e){}
+}
+function exportBackup(){
+  const f={};FIELDS.forEach(k=>f[k]=$(k).value);
+  const blob=new Blob([JSON.stringify({app:"work-hours",v:1,data,sendLog,fields:f},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="work-hours-backup-"+ymd(new Date())+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+async function importBackup(file,msg){
+  const j=JSON.parse(await file.text());
+  if(!j||!Array.isArray(j.data))throw new Error("bad");
+  if(!confirm(t("confirmImport")))return;
+  data=j.data;sendLog=Array.isArray(j.sendLog)?j.sendLog:[];
+  if(j.fields)FIELDS.forEach(k=>{if(j.fields[k]!==undefined)$(k).value=j.fields[k]});
+  save();render();renderBanner();renderLog();
+  msg.textContent=t("importOk");
+}
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-k]").forEach(el=>el.textContent=t(el.dataset.k));
+  document.querySelectorAll("[data-kp]").forEach(el=>el.placeholder=t(el.dataset.kp));
+  $("lang").textContent=t("langBtn");
+  render();renderLog();renderBanner();
+}
+
+(function init(){
+  const sel=$("expM");
+  MONTHS_EN.forEach((_,i)=>{const o=document.createElement("option");o.value=i;sel.appendChild(o)});
+  const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1);
+  sel.value=p.getMonth();$("expY").value=p.getFullYear();$("date").value=ymd(n);
+  load();
+  $("type").onchange=syncType;
+  $("add").onclick=addRecord;
+  $("lang").onclick=()=>{LANG=LANG==="en"?"ar":"en";localStorage.setItem("wh_lang",LANG);applyLang()};
+  $("exp").onclick=()=>{const y=parseInt($("expY").value),m=parseInt($("expM").value);if(!y){$("msg").textContent=t("enterYear");return}exportExcel(y,m,$("msg"))};
+  $("notif").onclick=()=>enableNotif($("msg"));
+  $("bkExp").onclick=exportBackup;
+  $("bkImp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importBackup(f,$("msg"))}catch(err){$("msg").textContent=t("importBad")}e.target.value=""};
+  $("expM").onchange=updateSummary;$("expY").oninput=updateSummary;
+  FIELDS.forEach(k=>$(k).onchange=()=>{save();render();renderBanner()});
+  syncType();
+  applyLang();
+  checkReminder();
+  loadLib().catch(()=>{});
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
